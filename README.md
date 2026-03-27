@@ -1,3 +1,8 @@
+# GLSL (Fork)
+[Forked GitHub Repository](https://github.com/bc-lee/glsl-plugin-idea)
+
+--------------
+
 [![Downloads](https://img.shields.io/jetbrains/plugin/d/18470-glsl)](https://plugins.jetbrains.com/plugin/18470-glsl/reviews)
 [![Rating](https://img.shields.io/jetbrains/plugin/r/stars/18470-glsl)](https://plugins.jetbrains.com/plugin/18470-glsl/reviews)
 ### [Donation with PayPal](https://www.paypal.com/donate/?hosted_button_id=FVDM2Z3ESPC5Y)
@@ -21,4 +26,3 @@ Assuming you're developing with Intellij (and you want to develop with Intellij)
 
 ## Test
 Just execute the `test` task from the Gradle tab or run specific classes or tests from within the ide.
-

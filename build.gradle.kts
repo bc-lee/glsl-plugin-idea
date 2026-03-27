@@ -80,6 +80,7 @@ changelog {
 
 intellijPlatform {
     pluginConfiguration {
+        id = "io.github.bc-lee.glsl"
         name = providers.gradleProperty("pluginName")
         version = providers.gradleProperty("pluginVersion")
         description = file("plugin-info/description.html").readText()
@@ -99,6 +100,11 @@ intellijPlatform {
 
         ideaVersion {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")
+        }
+
+        vendor {
+            name = "bc-lee"
+            url = "https://github.com/bc-lee/glsl-plugin-idea"
         }
     }
 

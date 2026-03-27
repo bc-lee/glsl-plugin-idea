@@ -1,7 +1,4 @@
 <idea-plugin require-restart="false">
-    <id>OpenGL-Plugin</id>
-    <name>GLSL</name>
-    <vendor>Roi Mordechay</vendor>
     <category>Languages</category>
 
     <depends>com.intellij.modules.platform</depends>
