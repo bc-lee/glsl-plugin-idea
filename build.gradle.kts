@@ -17,6 +17,16 @@ plugins {
 group = "glsl.plugin"
 version = providers.gradleProperty("pluginVersion").get()
 
+kotlin {
+    jvmToolchain(21)
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+}
+
 repositories {
     mavenCentral()
     intellijPlatform {
@@ -31,11 +41,6 @@ dependencies {
     }
     testImplementation(libs.junit4)
     testImplementation(libs.opentest4j)
-}
-
-tasks.withType<JavaCompile> {
-    sourceCompatibility = JavaVersion.VERSION_21.toString()
-    targetCompatibility = JavaVersion.VERSION_21.toString()
 }
 
 tasks.named<RunIdeTask>("runIde") {
