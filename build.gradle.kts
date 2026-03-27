@@ -106,7 +106,10 @@ tasks.named<PublishPluginTask>("publishPlugin") {
 intellijPlatform {
     pluginVerification {
         ides {
-            ide("IC-${providers.gradleProperty("platformVersion").get()}")
+            select {
+                sinceBuild.set("251")
+                untilBuild.set("251.*")
+            }
         }
     }
 }
