@@ -7,10 +7,10 @@ import org.jetbrains.intellij.platform.gradle.tasks.PublishPluginTask
 import org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask
 
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.1.0"
-    id("org.jetbrains.intellij.platform") version "2.6.0"
-    id("org.jetbrains.grammarkit") version "2022.3.2.2"
-    id("org.jetbrains.changelog") version "2.2.1"
+    alias(libs.plugins.kotlin)
+    alias(libs.plugins.intellijPlatform)
+    alias(libs.plugins.grammarKit)
+    alias(libs.plugins.changelog)
     id("java")
 }
 
@@ -29,8 +29,8 @@ dependencies {
         intellijIdeaCommunity("2025.1")
         testFramework(TestFrameworkType.Platform)
     }
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.opentest4j:opentest4j:1.3.0")
+    testImplementation(libs.junit4)
+    testImplementation(libs.opentest4j)
 }
 
 tasks.withType<JavaCompile> {
