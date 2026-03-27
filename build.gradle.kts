@@ -15,6 +15,7 @@ plugins {
 }
 
 group = "glsl.plugin"
+group = providers.gradleProperty("pluginGroup").get()
 version = providers.gradleProperty("pluginVersion").get()
 
 kotlin {
@@ -36,7 +37,7 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        intellijIdeaCommunity("2025.1")
+        intellijIdeaCommunity(providers.gradleProperty("platformVersion"))
         testFramework(TestFrameworkType.Platform)
     }
     testImplementation(libs.junit4)
@@ -48,9 +49,6 @@ tasks.named<RunIdeTask>("runIde") {
 }
 
 val generateParserTask = tasks.named<GenerateParserTask>("generateParser") {
-    doFirst {
-        delete(layout.buildDirectory.dir("generated/grammarkit/parser/glsl/psi"))
-    }
     sourceFile.set(file("grammar/GlslGrammar.bnf"))
     targetRootOutputDir.set(layout.buildDirectory.dir("generated/grammarkit/parser"))
     pathToParser.set("_GlslParser.java")
@@ -94,7 +92,7 @@ tasks.named<PatchPluginXmlTask>("patchPluginXml") {
         }
     })
     pluginDescription.set(descriptionHtml)
-    sinceBuild.set("223")
+    sinceBuild.set(providers.gradleProperty("pluginSinceBuild"))
 }
 
 changelog {
@@ -103,6 +101,14 @@ changelog {
 
 tasks.named<PublishPluginTask>("publishPlugin") {
     token.set(providers.environmentVariable("PUBLISH_TOKEN"))
+}
+
+intellijPlatform {
+    pluginVerification {
+        ides {
+            ide("IC-${providers.gradleProperty("platformVersion").get()}")
+        }
+    }
 }
 
 sourceSets {
@@ -119,4 +125,8 @@ tasks.named("compileKotlin") {
 
 tasks.named("compileJava") {
     dependsOn(generateParserTask, generateHighlightLexerTask, generateLexerTask)
+}
+
+tasks.wrapper {
+    gradleVersion = providers.gradleProperty("gradleVersion").get()
 }
