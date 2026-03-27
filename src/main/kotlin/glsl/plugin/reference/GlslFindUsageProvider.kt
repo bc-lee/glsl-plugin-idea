@@ -3,13 +3,14 @@ package glsl.plugin.reference
 import com.intellij.lang.cacheBuilder.DefaultWordsScanner
 import com.intellij.lang.cacheBuilder.WordsScanner
 import com.intellij.lang.findUsages.FindUsagesProvider
+import com.intellij.openapi.components.service
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.TokenSet
 import glsl.data.GlslTokenSets.COMMENTS
 import glsl.data.GlslTokenSets.IDENTIFIERS
 import glsl.plugin.language.GlslLexer
 import glsl.plugin.psi.named.GlslNamedElement
-import glsl.plugin.utils.GlslBuiltinUtils
+import glsl.plugin.services.GlslBuiltinRegistry
 import glsl.psi.interfaces.GlslStructSpecifier
 
 /**
@@ -30,7 +31,7 @@ class GlslFindUsageProvider : FindUsagesProvider {
     override fun canFindUsagesFor(psiElement: PsiElement): Boolean {
         if (psiElement !is GlslNamedElement) return false
         val structSpecifier = psiElement.parent?.parent as? GlslStructSpecifier ?: return true
-        return !GlslBuiltinUtils.isBuiltin(psiElement.project, structSpecifier.name)
+        return !psiElement.project.service<GlslBuiltinRegistry>().isBuiltin(structSpecifier.name)
     }
 
     /**

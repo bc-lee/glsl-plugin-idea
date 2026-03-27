@@ -1,6 +1,7 @@
 package glsl.plugin.reference
 
 import com.intellij.codeInsight.lookup.LookupElement
+import com.intellij.openapi.components.service
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.impl.source.resolve.ResolveCache
@@ -15,9 +16,7 @@ import glsl.plugin.psi.named.GlslNamedElement
 import glsl.plugin.psi.named.GlslNamedVariable
 import glsl.plugin.psi.named.types.user.GlslNamedBlockStructure
 import glsl.plugin.reference.FilterType.CONTAINS
-import glsl.plugin.utils.GlslBuiltinUtils.getBuiltinConstants
-import glsl.plugin.utils.GlslBuiltinUtils.getBuiltinFuncs
-import glsl.plugin.utils.GlslBuiltinUtils.getShaderVariables
+import glsl.plugin.services.GlslBuiltinRegistry
 import glsl.psi.impl.GlslFunctionDeclaratorImpl
 import glsl.psi.interfaces.*
 
@@ -157,9 +156,10 @@ class GlslVariableReference(private val element: GlslVariable, textRange: TextRa
      *
      */
     private fun lookupInBuiltin() {
-        findReferenceInElementMap(getShaderVariables(project, element.containingFile.virtualFile?.extension))
-        findReferenceInElementMap(getBuiltinConstants(project))
-        val builtinFuncs = getBuiltinFuncs(project)[element.name] ?: return
+        val builtinRegistry = project.service<GlslBuiltinRegistry>()
+        findReferenceInElementMap(builtinRegistry.getShaderVariables(element.containingFile.virtualFile?.extension))
+        findReferenceInElementMap(builtinRegistry.builtinConstants)
+        val builtinFuncs = builtinRegistry.builtinFuncs[element.name] ?: return
         for (func in builtinFuncs) {
             resolveFunction(func)
         }

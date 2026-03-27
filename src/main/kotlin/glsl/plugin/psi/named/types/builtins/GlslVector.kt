@@ -1,6 +1,7 @@
 package glsl.plugin.psi.named.types.builtins
 
 import com.intellij.lang.ASTNode
+import com.intellij.openapi.components.service
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.elementType
 import glsl.GlslTypes.*
@@ -10,7 +11,7 @@ import glsl.plugin.inspections.GlslErrorCode
 import glsl.plugin.psi.named.GlslNamedElement
 import glsl.plugin.psi.named.GlslNamedType
 import glsl.plugin.psi.named.GlslNamedVariable
-import glsl.plugin.utils.GlslBuiltinUtils
+import glsl.plugin.services.GlslBuiltinRegistry
 import glsl.plugin.utils.GlslUtils.createScalarTypeElement
 import glsl.psi.interfaces.GlslBuiltinTypeVector
 
@@ -32,7 +33,7 @@ abstract class GlslVector(node: ASTNode) : GlslBuiltinType(node) {
      *
      */
     override fun getStructMembers(): List<GlslNamedVariable> {
-        val vectors = GlslBuiltinUtils.getVecStructs(project)[name]
+        val vectors = project.service<GlslBuiltinRegistry>().vecStructs[name]
         val vectorMembers = vectors?.values?.toList()
         return vectorMembers ?: emptyList()
     }

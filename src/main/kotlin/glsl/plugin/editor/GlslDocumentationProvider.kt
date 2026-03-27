@@ -1,10 +1,11 @@
 package glsl.plugin.editor
 
 import com.intellij.lang.documentation.DocumentationProvider
+import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import glsl.plugin.utils.GlslBuiltinUtils.isBuiltinFunction
+import glsl.plugin.services.GlslBuiltinRegistry
 import glsl.plugin.utils.GlslUtils
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -31,7 +32,7 @@ class GlslDocumentationProvider : DocumentationProvider {
         contextElement: PsiElement?,
         targetOffset: Int
     ): PsiElement? {
-        if (isBuiltinFunction(file.project, contextElement?.text)) {
+        if (file.project.service<GlslBuiltinRegistry>().isBuiltinFunction(contextElement?.text)) {
             return contextElement
         }
         return null
@@ -42,7 +43,7 @@ class GlslDocumentationProvider : DocumentationProvider {
      */
     override fun generateDoc(element: PsiElement?, originalElement: PsiElement?): String? {
         val elementText = element?.text
-        if (element != null && isBuiltinFunction(element.project, elementText)) {
+        if (element != null && element.project.service<GlslBuiltinRegistry>().isBuiltinFunction(elementText)) {
             return document?.getElementById(elementText!!).toString()
         }
         return null

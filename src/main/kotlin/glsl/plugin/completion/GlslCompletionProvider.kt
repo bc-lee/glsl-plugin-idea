@@ -6,11 +6,12 @@ import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.completion.InsertHandler
 import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.icons.AllIcons
+import com.intellij.openapi.components.service
 import com.intellij.util.ProcessingContext
 import glsl.data.GlslDefinitions
 import glsl.data.GlslTokenSets
 import glsl.plugin.language.GlslIcon
-import glsl.plugin.utils.GlslBuiltinUtils
+import glsl.plugin.services.GlslBuiltinRegistry
 import glsl.plugin.utils.GlslUtils
 import glsl.plugin.utils.GlslUtils.createLookupElement
 import glsl.plugin.utils.GlslUtils.createLookupElements
@@ -68,7 +69,7 @@ class GlslBuiltinFuncCompletion : GlslCompletionProvider() {
      *
      */
     override fun addCompletions(parameters: CompletionParameters, context: ProcessingContext, resultSet: CompletionResultSet) {
-        val builtinFuncMap = GlslBuiltinUtils.getBuiltinFuncs(parameters.position.project)
+        val builtinFuncMap = parameters.position.project.service<GlslBuiltinRegistry>().builtinFuncs
         for ((funcName, funcOverloads) in builtinFuncMap) {
             val prefix = resultSet.prefixMatcher.prefix.lowercase()
             if (!funcName.lowercase().contains(prefix)) continue
