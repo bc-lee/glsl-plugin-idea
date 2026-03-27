@@ -1,7 +1,8 @@
-<idea-plugin require-restart="true"> <!-- Even though the plugin can be dynamically loaded, it's safer to require restart. -->
+<idea-plugin require-restart="false">
     <id>OpenGL-Plugin</id>
     <name>GLSL</name>
     <vendor>Roi Mordechay</vendor>
+    <category>Languages</category>
 
     <depends>com.intellij.modules.platform</depends>
 
@@ -69,8 +70,6 @@
         <!--  Inspections  -->
         <localInspection                language="Glsl" enabledByDefault="true" groupName="GLSL" displayName="Incompatible types in initialization"
                                         implementationClass="glsl.plugin.inspections.GlslInspectionIncompatibleType"/>
-<!--        <localInspection                language="Glsl" enabledByDefault="true" groupName="GLSL" displayName="No matching function for call"-->
-<!--                                        implementationClass="glsl.plugin.inspections.GlslInspectionNoMatchingFunction"/>-->
         <localInspection                language="Glsl" enabledByDefault="true" groupName="GLSL" displayName="Too many arguments to constructor"
                                         implementationClass="glsl.plugin.inspections.GlslInspectionTooManyArguments"/>
         <localInspection                language="Glsl" enabledByDefault="true" groupName="GLSL" displayName="Too few arguments to constructor"
