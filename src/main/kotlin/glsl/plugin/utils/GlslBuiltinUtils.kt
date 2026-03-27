@@ -1,6 +1,6 @@
 package glsl.plugin.utils
 
-import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.util.PsiTreeUtil.findChildOfType
 import com.intellij.psi.util.PsiTreeUtil.findChildrenOfType
@@ -21,23 +21,14 @@ import java.util.*
 
 object GlslBuiltinUtils {
 
-    private lateinit var vecStructs: Map<String, Map<String, GlslNamedVariable>>
-    private lateinit var builtinConstants: Map<String, GlslNamedVariable>
-    private lateinit var defaultShaderVariables: Map<String, GlslNamedVariable>
-    private lateinit var shaderVariables: EnumMap<ShaderType, Map<String, GlslNamedVariable>>
-    private lateinit var builtinFuncs: Map<String, List<GlslFunctionDeclarator>>
-
     /**
      * Creates a map of the GLSL builtin functions with their name as a key and a list of their AST
      * as a value. Due to overloading, most functions have different signatures with the same name.
      * Therefore, we want to create a list of them and show all possible signatures to the user.
      */
-    fun getBuiltinFuncs(): Map<String, List<GlslFunctionDeclarator>> {
-        if (::builtinFuncs.isInitialized) {
-            return builtinFuncs
-        }
+    fun getBuiltinFuncs(project: Project): Map<String, List<GlslFunctionDeclarator>> {
         val funcs = mutableMapOf<String, MutableList<GlslFunctionDeclarator>>()
-        val builtinFile = getBuiltinFile("glsl-builtin-functions")
+        val builtinFile = getBuiltinFile(project, "glsl-builtin-functions")
         val declarations = findChildrenOfType(builtinFile, GlslDeclaration::class.java)
         for (declaration in declarations) {
             val funcName = findChildOfType(declaration, GlslFunctionDeclarator::class.java)?.name ?: continue
@@ -48,18 +39,14 @@ object GlslBuiltinUtils {
                 funcs[funcName] = mutableListOf(functionDeclarator)
             }
         }
-        builtinFuncs = funcs
         return funcs
     }
 
     /**
      *
      */
-    fun getVecStructs(): Map<String, Map<String, GlslNamedVariable>> {
-        if (::vecStructs.isInitialized) {
-            return vecStructs
-        }
-        val builtinFile = getBuiltinFile("glsl-vector-structs")
+    fun getVecStructs(project: Project): Map<String, Map<String, GlslNamedVariable>> {
+        val builtinFile = getBuiltinFile(project, "glsl-vector-structs")
         val structSpecifiers = findChildrenOfType(builtinFile, GlslStructSpecifier::class.java).toList()
         val lengthFunc = findChildOfType(builtinFile, GlslFunctionDeclarator::class.java)
         val vecStructsTemp = hashMapOf<String, MutableMap<String, GlslNamedVariable>>()
@@ -75,18 +62,14 @@ object GlslBuiltinUtils {
                 vecStructsTemp[vecName]?.set("length", lengthFunc)
             }
         }
-        this.vecStructs = vecStructsTemp
         return vecStructsTemp
     }
 
     /**
      *
      */
-    fun getBuiltinConstants(): Map<String, GlslNamedVariable> {
-        if (::builtinConstants.isInitialized) {
-            return builtinConstants
-        }
-        val builtinFile = getBuiltinFile("glsl-builtin-constants")
+    fun getBuiltinConstants(project: Project): Map<String, GlslNamedVariable> {
+        val builtinFile = getBuiltinFile(project, "glsl-builtin-constants")
         val singleDeclarations = findChildrenOfType(builtinFile, GlslSingleDeclaration::class.java).toList()
         val constants = hashMapOf<String, GlslNamedVariable>()
         for (child in singleDeclarations) {
@@ -95,14 +78,11 @@ object GlslBuiltinUtils {
                 constants[childName] = child
             }
         }
-        builtinConstants = constants
         return constants
     }
 
-    fun getShaderVariables(fileExtension: String? = null): Map<String, GlslNamedVariable> {
-        if (!::defaultShaderVariables.isInitialized || !::shaderVariables.isInitialized) {
-            setShaderVariables()
-        }
+    fun getShaderVariables(project: Project, fileExtension: String? = null): Map<String, GlslNamedVariable> {
+        val (defaultShaderVariables, shaderVariables) = getShaderVariablesByType(project)
         val shaderType = getShaderType(fileExtension)
         if (shaderType == GLSL) {
             return defaultShaderVariables
@@ -113,11 +93,10 @@ object GlslBuiltinUtils {
     /**
      *
      */
-    private fun setShaderVariables() {
-        val shaderVariablesFile = getBuiltinFile("glsl-shader-variables")
+    private fun getShaderVariablesByType(project: Project): Pair<Map<String, GlslNamedVariable>, EnumMap<ShaderType, Map<String, GlslNamedVariable>>> {
+        val shaderVariablesFile = getBuiltinFile(project, "glsl-shader-variables")
         val structSpecifiers = findChildrenOfType(shaderVariablesFile, GlslStructSpecifier::class.java).filter { it.findParentOfType<GlslStructSpecifier>() == null }.toList()
-        // Initializes map with ShaderType enum
-        shaderVariables = EnumMap(ShaderType::class.java)
+        val shaderVariables = EnumMap<ShaderType, Map<String, GlslNamedVariable>>(ShaderType::class.java)
         val allShaderVariables = hashMapOf<String, GlslNamedVariable>()
         for (structSpecifier in structSpecifiers) {
             val namedStruct = structSpecifier as GlslNamedStructSpecifier
@@ -130,40 +109,38 @@ object GlslBuiltinUtils {
             val shaderType = getShaderType(namedStruct.name)
             shaderVariables[shaderType] = structDeclarators
         }
-        defaultShaderVariables = allShaderVariables
+        return allShaderVariables to shaderVariables
     }
 
     /**
      *
      */
-    fun isBuiltin(name: String?, fileExtension: String? = null): Boolean {
+    fun isBuiltin(project: Project, name: String?, fileExtension: String? = null): Boolean {
         if (name == null) return false
-        return isBuiltinFunction(name) || isBuiltinShaderVariable(name, fileExtension) || isBuiltinConstant(name)
+        return isBuiltinFunction(project, name) || isBuiltinShaderVariable(project, name, fileExtension) || isBuiltinConstant(project, name)
     }
 
     /**
      *
      */
-    fun isBuiltinFunction(name: String?): Boolean {
+    fun isBuiltinFunction(project: Project, name: String?): Boolean {
         if (name == null) return false
-        return name in getBuiltinFuncs().keys
+        return name in getBuiltinFuncs(project).keys
     }
 
     /**
      *
      */
-    fun isBuiltinConstant(name: String): Boolean {
-        return name in getBuiltinConstants().keys
+    fun isBuiltinConstant(project: Project, name: String): Boolean {
+        return name in getBuiltinConstants(project).keys
     }
 
     /**
      *
      */
-    fun isBuiltinShaderVariable(variable: String, fileExtension: String?): Boolean {
+    fun isBuiltinShaderVariable(project: Project, variable: String, fileExtension: String?): Boolean {
         if (fileExtension == null) return false
-        if (!::defaultShaderVariables.isInitialized || !::shaderVariables.isInitialized) {
-            setShaderVariables()
-        }
+        val (defaultShaderVariables, shaderVariables) = getShaderVariablesByType(project)
         fun isAinB(a: String, b: Map<String, GlslNamedElement>?): Boolean = if (b != null) a in b.keys else false
         return when (val shaderType = getShaderType(fileExtension)) {
             VERT -> isAinB(variable, shaderVariables[shaderType])
@@ -179,8 +156,7 @@ object GlslBuiltinUtils {
     /**
      *
      */
-    private fun getBuiltinFile(fileName: String): GlslFile? {
-        val project = ProjectManager.getInstance().openProjects.firstOrNull()
+    private fun getBuiltinFile(project: Project, fileName: String): GlslFile? {
         val funcsString = getResourceFileAsString("builtin-objects/$fileName.glsl") ?: return null
         val fileFactory = PsiFileFactory.getInstance(project)
         val glslFile = fileFactory.createFileFromText(fileName, GlslFileType(), funcsString) as? GlslFile

@@ -179,6 +179,18 @@ class GlslReferenceTest : BasePlatformTestCase() {
         assertEquals("w", (resolve as GlslStructDeclarator).name)
     }
 
+    fun testBuiltinReferencesRemainValidAcrossFixtureReconfiguration() {
+        val builtinVariableReference = myFixture.getReferenceAtCaretPosition("ReferenceFile17.comp")
+        val builtinVariableResolve = builtinVariableReference?.resolve()
+        assertInstanceOf(builtinVariableResolve, GlslStructDeclarator::class.java)
+        assertEquals("gl_LocalInvocationID", (builtinVariableResolve as GlslStructDeclarator).name)
+
+        val swizzleReference = myFixture.getReferenceAtCaretPosition("ReferenceFile27.glsl")
+        val swizzleResolve = swizzleReference?.resolve()
+        assertInstanceOf(swizzleResolve, GlslStructDeclarator::class.java)
+        assertEquals("xz", (swizzleResolve as GlslStructDeclarator).name)
+    }
+
     fun testReference23() {
         val reference = myFixture.getReferenceAtCaretPosition("ReferenceFile23.glsl")
         val resolve = reference?.resolve()
