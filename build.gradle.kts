@@ -2,8 +2,6 @@ import org.jetbrains.changelog.Changelog
 import org.jetbrains.grammarkit.tasks.GenerateLexerTask
 import org.jetbrains.grammarkit.tasks.GenerateParserTask
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
-import org.jetbrains.intellij.platform.gradle.tasks.PatchPluginXmlTask
-import org.jetbrains.intellij.platform.gradle.tasks.PublishPluginTask
 import org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask
 
 plugins {
@@ -14,7 +12,6 @@ plugins {
     id("java")
 }
 
-group = "glsl.plugin"
 group = providers.gradleProperty("pluginGroup").get()
 version = providers.gradleProperty("pluginVersion").get()
 
@@ -77,33 +74,34 @@ tasks.register("generateGrammarClean") {
     }
 }
 
-tasks.named<PatchPluginXmlTask>("patchPluginXml") {
-    val descriptionHtml = file("plugin-info/description.html").readText()
-    val pluginVersion = providers.gradleProperty("pluginVersion").get()
-    val pluginChangelog = project.changelog
-    changeNotes.set(provider {
-        with(pluginChangelog) {
-            renderItem(
-                (getOrNull(pluginVersion) ?: getUnreleased())
-                    .withHeader(false)
-                    .withEmptySections(false),
-                Changelog.OutputType.HTML,
-            )
-        }
-    })
-    pluginDescription.set(descriptionHtml)
-    sinceBuild.set(providers.gradleProperty("pluginSinceBuild"))
-}
-
 changelog {
     version = providers.gradleProperty("pluginVersion").get()
 }
 
-tasks.named<PublishPluginTask>("publishPlugin") {
-    token.set(providers.environmentVariable("PUBLISH_TOKEN"))
-}
-
 intellijPlatform {
+    pluginConfiguration {
+        name = providers.gradleProperty("pluginName")
+        version = providers.gradleProperty("pluginVersion")
+        description = file("plugin-info/description.html").readText()
+
+        val pluginVersion = providers.gradleProperty("pluginVersion").get()
+        val pluginChangelog = project.changelog
+        changeNotes.set(provider {
+            with(pluginChangelog) {
+                renderItem(
+                    (getOrNull(pluginVersion) ?: getUnreleased())
+                        .withHeader(false)
+                        .withEmptySections(false),
+                    Changelog.OutputType.HTML,
+                )
+            }
+        })
+
+        ideaVersion {
+            sinceBuild = providers.gradleProperty("pluginSinceBuild")
+        }
+    }
+
     pluginVerification {
         ides {
             select {
@@ -111,6 +109,10 @@ intellijPlatform {
                 untilBuild.set("251.*")
             }
         }
+    }
+
+    publishing {
+        token = providers.environmentVariable("PUBLISH_TOKEN")
     }
 }
 
