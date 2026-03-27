@@ -49,27 +49,28 @@ tasks.named<RunIdeTask>("runIde") {
 
 val generateParserTask = tasks.named<GenerateParserTask>("generateParser") {
     doFirst {
-        delete("src/main/gen/psi")
+        delete(layout.buildDirectory.dir("generated/grammarkit/parser/glsl/psi"))
     }
     sourceFile.set(file("grammar/GlslGrammar.bnf"))
-    targetRootOutputDir.set(layout.projectDirectory.dir("src/main/gen"))
+    targetRootOutputDir.set(layout.buildDirectory.dir("generated/grammarkit/parser"))
     pathToParser.set("_GlslParser.java")
     pathToPsiRoot.set("psi")
+    purgeOldFiles.set(true)
 }
 
 val generateHighlightLexerTask = tasks.register<GenerateLexerTask>("generateHighlightLexer") {
     sourceFile.set(file("grammar/GlslHighlightLexer.flex"))
-    targetOutputDir.set(layout.projectDirectory.dir("src/main/gen/glsl"))
+    targetOutputDir.set(layout.buildDirectory.dir("generated/grammarkit/lexer/highlight/glsl"))
 }
 
 val generateLexerTask = tasks.register<GenerateLexerTask>("generateMainLexer") {
     sourceFile.set(file("grammar/GlslLexer.flex"))
-    targetOutputDir.set(layout.projectDirectory.dir("src/main/gen/glsl"))
+    targetOutputDir.set(layout.buildDirectory.dir("generated/grammarkit/lexer/main/glsl"))
 }
 
 tasks.register("generateGrammarClean") {
     doFirst {
-        delete("src/main/gen")
+        delete(layout.buildDirectory.dir("generated/grammarkit"))
     }
     doLast {
         generateParserTask.get().exec()
@@ -106,7 +107,9 @@ tasks.named<PublishPluginTask>("publishPlugin") {
 
 sourceSets {
     main {
-        java.srcDirs("src/main/gen")
+        java.srcDir(layout.buildDirectory.dir("generated/grammarkit/parser"))
+        java.srcDir(layout.buildDirectory.dir("generated/grammarkit/lexer/highlight"))
+        java.srcDir(layout.buildDirectory.dir("generated/grammarkit/lexer/main"))
     }
 }
 
