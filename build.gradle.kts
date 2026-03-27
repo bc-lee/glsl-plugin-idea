@@ -4,16 +4,26 @@ import org.jetbrains.grammarkit.tasks.GenerateParserTask
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask
 
+val versionDetails: groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+
 plugins {
     alias(libs.plugins.kotlin)
     alias(libs.plugins.intellijPlatform)
     alias(libs.plugins.grammarKit)
     alias(libs.plugins.changelog)
+    alias(libs.plugins.gitVersion)
     id("java")
 }
 
 group = providers.gradleProperty("pluginGroup").get()
-version = providers.gradleProperty("pluginVersion").get()
+val basePluginVersion = providers.gradleProperty("pluginVersion").get()
+val gitDetails = versionDetails()
+val semVerTagPattern = Regex("""\d+\.\d+\.\d+""")
+version = if (gitDetails.isCleanTag && semVerTagPattern.matches(gitDetails.version)) {
+    gitDetails.version
+} else {
+    "$basePluginVersion-dev.${gitDetails.gitHash}"
+}
 
 kotlin {
     jvmToolchain(21)
@@ -75,19 +85,18 @@ tasks.register("generateGrammarClean") {
 }
 
 changelog {
-    version = providers.gradleProperty("pluginVersion").get()
+    version = basePluginVersion
 }
 
 intellijPlatform {
     pluginConfiguration {
         id = "io.github.bc-lee.glsl"
         name = providers.gradleProperty("pluginName")
-        version = providers.gradleProperty("pluginVersion")
+        version = project.provider { project.version.toString() }
         description = file("plugin-info/description.html").readText()
 
-        val pluginVersion = providers.gradleProperty("pluginVersion").get()
         val pluginChangelog = project.changelog
-        changeNotes.set(provider {
+        changeNotes.set(providers.gradleProperty("pluginVersion").map { pluginVersion ->
             with(pluginChangelog) {
                 renderItem(
                     (getOrNull(pluginVersion) ?: getUnreleased())
